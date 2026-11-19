@@ -1,0 +1,140 @@
+:root[data-theme="dark"] body { background: #0f172a !important; color: #e5edf8 !important; }
+:root[data-theme="dark"] .header,
+:root[data-theme="dark"] .month-card,
+:root[data-theme="dark"] .panel,
+:root[data-theme="dark"] .card,
+:root[data-theme="dark"] .container,
+:root[data-theme="dark"] .content,
+:root[data-theme="dark"] .sidebar { background: #172235 !important; color: #e5edf8 !important; border-color: #30435e !important; }
+:root[data-theme="dark"] .month-title,
+:root[data-theme="dark"] .month-body,
+:root[data-theme="dark"] .mini-grid td,
+:root[data-theme="dark"] .mini-grid th,
+:root[data-theme="dark"] .field input,
+:root[data-theme="dark"] .field textarea,
+:root[data-theme="dark"] .form-control { background: #223149 !important; color: #e5edf8 !important; border-color: #405674 !important; }
+:root[data-theme="dark"] a { color: #9fc5ff; }
+:root[data-theme="dark"] .summary-period,
+:root[data-theme="dark"] .nav-btn,
+:root[data-theme="dark"] .today-summary,
+:root[data-theme="dark"] .month-event,
+:root[data-theme="dark"] .today-summary-item,
+:root[data-theme="dark"] .btn.secondary { background: #223149 !important; color: #dbeafe !important; border-color: #405674 !important; }
+:root[data-theme="dark"] .period-dropdown { background: #0b1320 !important; }
+:root[data-theme="dark"] .text-muted,
+:root[data-theme="dark"] .caption,
+:root[data-theme="dark"] .today-summary-description { color: #aabbd0 !important; }
+:root[data-theme="dark"] .header-title,
+:root[data-theme="dark"] .month-title,
+:root[data-theme="dark"] .day-number,
+:root[data-theme="dark"] .mini-grid th,
+:root[data-theme="dark"] .legend,
+:root[data-theme="dark"] .legend-item,
+:root[data-theme="dark"] .user-label,
+:root[data-theme="dark"] .month-event,
+:root[data-theme="dark"] .month-event.empty-state,
+:root[data-theme="dark"] .more-toggle { color: #e8f1ff !important; }
+:root[data-theme="dark"] .mini-grid td.weekend,
+:root[data-theme="dark"] .mini-grid td.non-working-day { color: #c8d5e8 !important; }
+:root[data-theme="dark"] .today-cell .day-number,
+:root[data-theme="dark"] .today-has-event .day-number { color: #fff1b8 !important; }
+:root[data-theme="dark"] .legend-offday,
+:root[data-theme="dark"] .legend-planned,
+:root[data-theme="dark"] .user-profile,
+:root[data-theme="dark"] .logout-link,
+:root[data-theme="dark"] .more-toggle {
+    background: #223149 !important;
+    border-color: #405674 !important;
+    color: #e8f1ff !important;
+}
+:root[data-theme="dark"] .legend-offday .legend-swatch { background: #53657c !important; border-color: #8498b2 !important; }
+:root[data-theme="dark"] .legend-planned .legend-swatch { background: #6ea8ff !important; border-color: #9bc4ff !important; }
+:root[data-theme="dark"] .avatar-wrap { background: #30445f !important; color: #e8f1ff !important; border-color: #9ab1cd !important; }
+:root[data-theme="dark"] .topbar,
+:root[data-theme="dark"] .panel,
+:root[data-theme="dark"] .event-card {
+    background: #172235 !important;
+    color: #e8f1ff !important;
+    border-color: #405674 !important;
+}
+:root[data-theme="dark"] .topbar h1,
+:root[data-theme="dark"] .panel h2,
+:root[data-theme="dark"] .topbar a {
+    color: #e8f1ff !important;
+}
+:root[data-theme="dark"] .event-card {
+    background: #223149 !important;
+}
+:root[data-theme="dark"] .event-card h2,
+:root[data-theme="dark"] .event-title,
+:root[data-theme="dark"] .event-meta,
+:root[data-theme="dark"] .panel h1,
+:root[data-theme="dark"] .panel h2,
+:root[data-theme="dark"] .field label {
+    color: #e8f1ff !important;
+}
+:root[data-theme="dark"] .field input,
+:root[data-theme="dark"] .field textarea,
+:root[data-theme="dark"] .field input[type="file"] {
+    background: #223149 !important;
+    color: #e8f1ff !important;
+    border-color: #506987 !important;
+}
+:root[data-theme="dark"] .topbar .btn,
+:root[data-theme="dark"] .panel .btn {
+    background: #223149 !important;
+    color: #dbeafe !important;
+    border-color: #506987 !important;
+}
+:root[data-theme="dark"] .date,
+:root[data-theme="dark"] .file-card {
+    background: #223149 !important;
+    color: #e8f1ff !important;
+    border-color: #405674 !important;
+}
+:root[data-theme="dark"] .description,
+:root[data-theme="dark"] .file-name,
+:root[data-theme="dark"] .section-title {
+    color: #e8f1ff !important;
+}
+:root[data-theme="dark"] .button.primary,
+:root[data-theme="dark"] .button.secondary,
+:root[data-theme="dark"] .file-link {
+    background: #2b4668 !important;
+    color: #e8f1ff !important;
+    border-color: #5b7da5 !important;
+}
+:root[data-theme="dark"] .button.danger {
+    color: #7f1d1d !important;
+}
+:root[data-theme="dark"] .month-header,
+:root[data-theme="dark"] .calendar-grid,
+:root[data-theme="dark"] .calendar-grid th,
+:root[data-theme="dark"] .calendar-grid td,
+:root[data-theme="dark"] .calendar-grid .day-cell,
+:root[data-theme="dark"] .calendar-grid .outside {
+    background: #223149 !important;
+    color: #e8f1ff !important;
+    border-color: #405674 !important;
+}
+:root[data-theme="dark"] .calendar-grid .weekend,
+:root[data-theme="dark"] .calendar-grid .holiday {
+    background: #2c3d55 !important;
+    color: #d8e5f4 !important;
+}
+:root[data-theme="dark"] .calendar-grid .day-number,
+:root[data-theme="dark"] .calendar-grid .day-link,
+:root[data-theme="dark"] .calendar-grid .event-pill {
+    color: #e8f1ff !important;
+}
+:root[data-theme="dark"] .calendar-grid .planned,
+:root[data-theme="dark"] .calendar-grid .today {
+    background: #29466b !important;
+    color: #ffffff !important;
+}
+:root[data-theme="dark"] .calendar-grid .event-pill {
+    background: #355a87 !important;
+    border-color: #638fc2 !important;
+}
+.telegram-status.connected { color: #168544 !important; font-weight: 700; }
+:root[data-theme="dark"] .telegram-status.connected { color: #62e38c !important; }

@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Редактирование события</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(180deg, #f3f6fb 0%, #edf2f8 100%);
+            color: #1f2a37;
+        }
+        .container {
+            max-width: 920px;
+            margin: 34px auto;
+            padding: 0 18px 40px;
+        }
+        .panel {
+            background: rgba(255,255,255,0.92);
+            border: 1px solid #e7edf7;
+            border-radius: 18px;
+            box-shadow: 0 12px 28px rgba(35, 62, 112, 0.06);
+            padding: 28px;
+        }
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+        h1 {
+            margin: 0;
+            font-size: 30px;
+            color: #1a2433;
+        }
+        form {
+            display: grid;
+            gap: 18px;
+        }
+        .field {
+            display: grid;
+            gap: 8px;
+        }
+        label {
+            font-size: 14px;
+            color: #53657a;
+            font-weight: bold;
+        }
+        input, textarea, button {
+            font: inherit;
+        }
+        input[type="text"], input[type="date"], textarea {
+            width: 100%;
+            border: 1px solid #dfeaf7;
+            background: #f9fbff;
+            border-radius: 10px;
+            padding: 12px 14px;
+            color: #1d2a39;
+        }
+        textarea {
+            min-height: 110px;
+            resize: vertical;
+        }
+        .actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+        .btn {
+            border: none;
+            border-radius: 10px;
+            padding: 11px 16px;
+            font-weight: bold;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn.primary {
+            background: linear-gradient(135deg, #1f6feb, #3b82f6);
+            color: white;
+            box-shadow: 0 8px 18px rgba(31,111,235,0.18);
+        }
+        .btn.secondary {
+            background: #edf4ff;
+            color: #204f9a;
+            border: 1px solid #dfeaf7;
+        }
+        .error {
+            background: #fdeaea;
+            border: 1px solid #f3c2c2;
+            color: #b93636;
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-weight: bold;
+        }
+        .file-list {
+            display: grid;
+            gap: 8px;
+            margin-top: 8px;
+            padding: 0;
+            list-style: none;
+        }
+        .file-list li {
+            background: #f7faff;
+            border: 1px solid #e2ebf7;
+            border-radius: 8px;
+            padding: 8px 10px;
+            color: #42556d;
+            font-size: 13px;
+        }
+    </style>
+    <link rel="stylesheet" href="/static/theme.css">
+</head>
+<body>
+    <div class="container">
+        <div class="panel">
+            <div class="topbar">
+                <h1>Редактирование события</h1>
+                {% set previous_url = request.referrer if request.referrer and request.referrer.startswith(request.url_root) else '/event/' ~ event.id %}
+                <a class="btn secondary" href="{{ previous_url }}">← Назад</a>
+            </div>
+
+            {% if error %}
+                <div class="error">{{ error }}</div>
+            {% endif %}
+
+            <form method="post" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <div class="field">
+                    <label for="title">Название</label>
+                    <input id="title" name="title" type="text" value="{{ event.title }}" required>
+                </div>
+
+                <div class="field">
+                    <label for="event_date">Дата</label>
+                    <input id="event_date" name="event_date" type="date" value="{{ event.event_date }}" required>
+                </div>
+
+                <div class="field">
+                    <label for="description">Описание</label>
+                    <textarea id="description" name="description">{{ event.description or '' }}</textarea>
+                </div>
+
+                <div class="field">
+                    <label for="files">Добавить файлы</label>
+                    <input id="files" name="files" type="file" multiple>
+                    {% if files %}
+                        <ul class="file-list">
+                            {% for file in files %}
+                                <li>{{ file.original_name }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </div>
+
+                <div class="actions">
+                    <button class="btn primary" type="submit">Сохранить изменения</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script src="/static/theme.js"></script>
+</body>
+</html>

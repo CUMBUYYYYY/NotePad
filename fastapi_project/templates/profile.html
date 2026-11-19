@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Личный профиль</title>
+    <style>
+        :root {
+            --bg: #eef4ff;
+            --page: #f8fbff;
+            --panel: #ffffff;
+            --panel-alt: #f4f8ff;
+            --primary: #1f6feb;
+            --primary-dark: #184bb5;
+            --text: #1d2a39;
+            --muted: #5f6e82;
+            --line: #dfeaf9;
+            --green: #1f9d75;
+            --danger: #d14343;
+            --shadow: 0 18px 42px rgba(18, 52, 92, 0.08);
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(180deg, #edf4ff 0%, #f7fafd 100%);
+            color: var(--text);
+        }
+        .page {
+            max-width: 880px;
+            margin: 36px auto;
+            padding: 24px;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            padding: 18px 20px;
+            background: rgba(255,255,255,0.8);
+            border: 1px solid #e7edf7;
+            border-radius: 20px;
+            box-shadow: 0 14px 28px rgba(35,62,112,0.05);
+        }
+        h1 {
+            margin: 0;
+            font-size: clamp(30px, 3vw, 40px);
+        }
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            margin-left: auto;
+        }
+        .user-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 16px;
+            border-radius: 18px;
+            background: linear-gradient(180deg, #f7faff, #edf4ff);
+            border: 1px solid #e3ebf8;
+            color: #21364c;
+            font-weight: bold;
+            box-shadow: 0 8px 18px rgba(31,111,235,0.07);
+        }
+        .logout-link, .btn-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            color: #1f6feb;
+            background: linear-gradient(180deg, #f6faff, #edf4ff);
+            border: 1px solid #dfe8f5;
+            border-radius: 12px;
+            padding: 11px 16px;
+            font-weight: bold;
+            cursor: pointer;
+            min-height: 46px;
+        }
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 22px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+        .profile-layout {
+            display: grid;
+            grid-template-columns: 240px 1fr;
+            gap: 0;
+        }
+        .sidebar {
+            padding: 30px 22px;
+            background: linear-gradient(180deg, var(--panel-alt), #f0f7ff);
+            border-right: 1px solid var(--line);
+        }
+        .avatar-box {
+            position: relative;
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: linear-gradient(180deg, #dfeeff, #cfe0ff);
+            border: 3px solid white;
+            box-shadow: 0 12px 24px rgba(31, 111, 235, 0.14);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 46px;
+            color: var(--primary-dark);
+            overflow: hidden;
+            margin: 0 auto 18px;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .avatar-box:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 16px 28px rgba(31, 111, 235, 0.18);
+        }
+        .avatar-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .avatar-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(20, 36, 58, 0.45);
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+            opacity: 0;
+            transition: opacity 0.15s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .avatar-box:hover .avatar-overlay {
+            opacity: 1;
+        }
+        .caption {
+            text-align: center;
+            color: var(--muted);
+            margin: 0;
+        }
+        .content {
+            padding: 30px 28px;
+        }
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        label {
+            font-size: 14px;
+            color: var(--muted);
+            font-weight: bold;
+        }
+        input[type="text"], input[type="password"], input[type="file"] {
+            width: 100%;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            background: #f9fbff;
+            padding: 12px 14px;
+            font-size: 15px;
+            color: var(--text);
+        }
+        .file-field {
+            display: none;
+        }
+        .message {
+            padding: 12px 14px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        .message.error {
+            background: #fdeaea;
+            border: 1px solid #f3c2c2;
+            color: var(--danger);
+        }
+        .message.success {
+            background: #eafaf3;
+            border: 1px solid #bce8d2;
+            color: var(--green);
+        }
+        .actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+        .btn {
+            border: none;
+            border-radius: 12px;
+            padding: 12px 18px;
+            font-weight: bold;
+            font-size: 15px;
+            cursor: pointer;
+            background: linear-gradient(180deg, #2e79f4, #1f6feb);
+            color: white;
+            box-shadow: 0 10px 18px rgba(31, 111, 235, 0.18);
+        }
+        .btn.secondary {
+            background: #eef4ff;
+            color: var(--primary-dark);
+            box-shadow: none;
+            border: 1px solid var(--line);
+        }
+        @media (max-width: 720px) {
+            .profile-layout { grid-template-columns: 1fr; }
+            .sidebar { border-right: none; border-bottom: 1px solid var(--line); }
+            .form-row { grid-template-columns: 1fr; }
+        }
+    </style>
+    <link rel="stylesheet" href="/static/theme.css">
+</head>
+<body>
+    <div class="page">
+        <div class="header">
+            <h1>Личный профиль</h1>
+            <div class="top-actions">
+                <span class="user-badge">Пользователь: {{ username }}</span>
+                <a class="logout-link" href="/logout">Выйти</a>
+            </div>
+        </div>
+
+        <div class="panel profile-layout">
+            <aside class="sidebar">
+                <label for="avatar" class="avatar-box" aria-label="Изменить аватар">
+                    {% if avatar %}
+                        <img src="/avatars/{{ avatar }}" alt="Аватар">
+                    {% else %}
+                        👤
+                    {% endif %}
+                    <span class="avatar-overlay">Изменить</span>
+                </label>
+                <p class="caption">Здесь можно сменить данные аккаунта</p>
+            </aside>
+
+            <div class="content">
+                {% if error %}
+                    <div class="message error">{{ error }}</div>
+                {% endif %}
+                {% if success %}
+                    <div class="message success">{{ success }}</div>
+                {% endif %}
+
+                <form method="post" enctype="multipart/form-data">
+                    <input type="hidden" name="return_to" value="{{ return_to }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <div class="field" style="display: none;">
+                        <input id="avatar" class="file-field" name="avatar" type="file" accept="image/*">
+                    </div>
+
+                    <div class="form-row">
+                        <div class="field" style="grid-column: 1 / -1;">
+                            <label for="password">Новый пароль</label>
+                            <input id="password" name="password" type="password">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="field" style="grid-column: 1 / -1;">
+                            <label for="confirm_password">Повторите пароль</label>
+                            <input id="confirm_password" name="confirm_password" type="password">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="field" style="grid-column: 1 / -1;">
+                            <h2>Уведомления Telegram</h2>
+                            <p class="caption telegram-status {% if telegram_connected %}connected{% endif %}">{% if telegram_connected %}Подключено для Chat ID {{ telegram_chat_id }}{% else %}Не подключено{% endif %}</p>
+                            <label for="telegram_bot_token">Токен Telegram-бота</label>
+                            <input id="telegram_bot_token" name="telegram_bot_token" type="password" autocomplete="off" placeholder="Введите новый токен для подключения">
+                            <label for="telegram_chat_id">Chat ID</label>
+                            <input id="telegram_chat_id" name="telegram_chat_id" type="text" value="{{ telegram_chat_id }}">
+                            <label><input name="disconnect_telegram" type="checkbox" value="true"> Отключить уведомления</label>
+                        </div>
+                    </div>
+
+                    <div class="actions">
+                        <button class="btn secondary" id="theme-toggle" type="button">Тёмная тема</button>
+                        <button class="btn" type="submit">Сохранить</button>
+                        <a class="btn secondary" href="{{ return_to or '/' }}">Назад</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const avatarInput = document.getElementById('avatar');
+        const avatarBox = document.querySelector('.avatar-box');
+
+        if (avatarInput && avatarBox) {
+            avatarInput.addEventListener('change', function () {
+                const file = this.files && this.files[0];
+                if (!file || !file.type.startsWith('image/')) {
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = function (event) {
+                    avatarBox.innerHTML = `
+                        <img src="${event.target.result}" alt="Предпросмотр аватара">
+                        <span class="avatar-overlay">Изменить</span>
+                    `;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+</script>
+    <script src="/static/theme.js"></script>
+</body>
+</html>
