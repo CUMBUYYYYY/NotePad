@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Пользователи — Консоль администратора</title>
+    <link rel="stylesheet" href="/static/theme.css">
+    <style>
+        body { margin: 0; font-family: Arial, sans-serif; background: #f3f6fb; color: #1f2a37; }
+        main { max-width: 960px; margin: 32px auto; padding: 0 18px 32px; }
+        a { color: #1f6feb; }
+        h1 { font-size: 28px; }
+        h2 { margin-top: 0; }
+        .admin-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start; }
+        .panel { background: white; border: 1px solid #dfe8f5; border-radius: 16px; padding: 24px; min-width: 0; }
+        .field { display: grid; gap: 8px; margin-bottom: 18px; }
+        label { font-weight: 600; }
+        input { box-sizing: border-box; width: 100%; font: inherit; padding: 12px; border: 1px solid #cbd5e1; border-radius: 10px; }
+        button { font: inherit; padding: 12px 18px; border: 0; border-radius: 10px; background: #1f6feb; color: white; cursor: pointer; }
+        .hint { line-height: 1.5; font-size: 14px; }
+        .message { border: 1px solid; border-radius: 10px; padding: 14px; margin: 18px 0; }
+        .error { color: #b42318; } .success { color: #168544; }
+        .user-list { list-style: none; padding: 0; margin: 0; }
+        .user-list li { padding: 12px 0; border-bottom: 1px solid #dfe8f5; overflow-wrap: anywhere; }
+        .role { display: block; font-size: 13px; margin-top: 4px; }
+        @media(max-width: 720px) { .admin-layout { grid-template-columns: 1fr; } }
+    </style>
+
+{% include 'favicons.html' %}
+</head>
+<body class="app-neutral">
+{% include 'site_header.html' %}
+<main>
+    <h1>Консоль администратора</h1>
+    {% if error %}<div class="message error" role="alert">{{ error }}</div>{% endif %}
+    {% if success %}<div class="message success" role="status">{{ success }}</div>{% endif %}
+    <div class="admin-layout">
+        <section class="panel">
+            <h2>Создать пользователя</h2>
+            <form method="post" action="/admin/users">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <div class="field">
+                    <label for="username">Логин</label>
+                    <input id="username" name="username" value="{{ username }}" minlength="3" maxlength="64" autocomplete="off" required aria-describedby="username-hint">
+                    <small id="username-hint" class="hint">От 3 до 64 символов: буквы, цифры, точка, дефис или подчёркивание.</small>
+                </div>
+                <div class="field">
+                    <label for="password">Пароль</label>
+                    <input id="password" name="password" type="password" minlength="6" maxlength="128" autocomplete="new-password" required aria-describedby="password-hint">
+                    <small id="password-hint" class="hint">От 6 до 128 символов.</small>
+                </div>
+                <div class="field">
+                    <label for="confirm_password">Повторите пароль</label>
+                    <input id="confirm_password" name="confirm_password" type="password" minlength="6" maxlength="128" autocomplete="new-password" required>
+                </div>
+                <button type="submit">Создать пользователя</button>
+            </form>
+            <p class="hint">Передайте пользователю логин и пароль. После входа он может изменить пароль в профиле и вступить в группу по коду приглашения.</p>
+        </section>
+        <section class="panel">
+            <h2>Пользователи ({{ users | length }})</h2>
+            <ul class="user-list">
+                {% from 'avatar.html' import user_avatar %}
+                {% for user in users %}<li>
+                    <span class="person-line">{{ user_avatar(user.username, user.avatar) }} <strong>{{ user.username }}</strong></span>
+                    <span class="role">{% if user.username == 'admin' %}Администратор{% else %}Пользователь{% endif %}</span>
+                </li>{% endfor %}
+            </ul>
+        </section>
+    </div>
+</main><script src="/static/theme.js"></script></body>
+</html>

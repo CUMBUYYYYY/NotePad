@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ event.display_title }} — Управление событием</title>
+    <link rel="stylesheet" href="/static/theme.css">
+    {% include 'favicons.html' %}
+</head>
+<body class="app-neutral">
+    {% include 'site_header.html' %}
+    <main class="event-page">
+        <header class="event-page-heading">
+            <div><p class="profile-note">Управление событием</p><h1>{{ event.display_title }}</h1></div>
+            <nav class="event-page-actions" aria-label="Навигация события">
+                <a class="button secondary comments-link{% if event.unread_comment_count %} has-unread{% endif %}" href="/event/{{ event.id }}/comments?return_to={{ return_to | urlencode }}"{% if event.unread_comment_count %} title="Непрочитанных комментариев: {{ event.unread_comment_count }}"{% endif %}>Комментарии ({{ comment_count }})</a>
+                <a class="button secondary" href="{{ return_to }}">← Назад</a>
+            </nav>
+        </header>
+        <article class="panel">
+            {% if success %}<p class="profile-message profile-success" role="status">{{ success }}</p>{% endif %}
+            <p class="event-date">Дата: {{ event_date_label }}</p>
+            {% include 'event_meta.html' %}
+            <nav class="event-tabs" role="tablist" aria-label="Разделы события" data-event-tabs data-default-tab="{{ 'event-settings' if success and can_edit else 'event-overview' }}">
+                <a class="event-tab" id="event-overview-tab" href="#event-overview" role="tab" aria-controls="event-overview" aria-selected="true">Обзор</a>
+                {% if can_edit %}
+                <a class="event-tab" id="event-settings-tab" href="#event-settings" role="tab" aria-controls="event-settings" aria-selected="false">Настройки события</a>
+                <a class="event-tab" id="event-history-tab" href="#event-history" role="tab" aria-controls="event-history" aria-selected="false">История</a>
+                {% endif %}
+                <a class="event-tab" id="event-duplicate-tab" href="#event-duplicate" role="tab" aria-controls="event-duplicate" aria-selected="false">Создать копию</a>
+            </nav>
+            <div class="event-management-grid">
+                <div>
+                    <section id="event-overview" role="tabpanel" aria-labelledby="event-overview-tab">
+                        {% if event.series_id %}<p class="profile-note">Это событие входит в повторяющуюся серию.</p>{% endif %}
+                        <h2 class="section-title">Описание</h2>
+                        <p class="description event-description">{{ event.description or 'Описание отсутствует' }}</p>
+                        <section id="event-files" class="event-files-section">
+                            <h2 class="section-title">Файлы ({{ files | length }})</h2>
+                            {% if files %}
+                            <div class="event-files-grid">
+                                {% for file in files %}
+                                <article class="file-card">
+                                    {% if (file.file_type or '').startswith('image/') %}
+                                    <img class="event-file-image" src="/uploads/{{ file.stored_name }}" alt="{{ file.original_name }}">
+                                    {% endif %}
+                                    <p class="file-name">{{ file.original_name }}</p>
+                                    <div class="event-page-actions">
+                                        <a class="button secondary" href="/uploads/{{ file.stored_name }}" target="_blank" rel="noopener">Открыть</a>
+                                        {% if can_edit %}
+                                        <form method="post" action="/event/{{ event.id }}/files/{{ file.id }}/delete" onsubmit="return confirm('Удалить этот файл?');">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                            <input type="hidden" name="return_to" value="{{ return_to }}">
+                                            <button class="button danger" type="submit">Удалить файл</button>
+                                        </form>
+                                        {% endif %}
+                                    </div>
+                                </article>
+                                {% endfor %}
+                            </div>
+                            {% else %}<p class="profile-note">К событию пока не прикреплены файлы.</p>{% endif %}
+                        </section>
+                    </section>
+
+                    {% if can_edit %}
+                    <section id="event-settings" role="tabpanel" aria-labelledby="event-settings-tab">
+                        <h2 class="section-title">Данные события</h2>
+                        {% include 'event_settings_form.html' %}
+                        <footer class="event-danger-zone">
+                            <form method="post" action="/delete_event/{{ event.id }}" onsubmit="return confirm('Удалить выбранные события и все их комментарии?');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <input type="hidden" name="return_to" value="{{ return_to }}">
+                                {% if event.series_id %}<div class="field"><label for="delete-scope">Что удалить</label><select id="delete-scope" name="scope"><option value="single">Только это событие</option><option value="series">Всю серию</option></select></div>{% endif %}
+                                <button class="button danger" type="submit">Удалить событие</button>
+                            </form>
+                        </footer>
+                    </section>
+                    {% include 'event_history.html' %}
+                    {% endif %}
+                    {% include 'event_duplicate.html' %}
+                </div>
+                {% include 'event_reminder_form.html' %}
+            </div>
+        </article>
+    </main>
+    <script src="/static/theme.js"></script>
+    <script src="/static/event-tabs.js"></script>
+    <script>
+        const primaryReminder = document.getElementById('reminder-primary');
+        const secondaryReminder = document.getElementById('reminder-secondary');
+        function updateReminderChoices() {
+            secondaryReminder.disabled = primaryReminder.value === 'off';
+            const inherited = {{ reminder_default_minutes | tojson }};
+            const effective = primaryReminder.value === 'profile' ? String(inherited) : primaryReminder.value;
+            for (const option of secondaryReminder.options) {
+                option.disabled = option.value !== '' && option.value === effective;
+            }
+            if (secondaryReminder.disabled || secondaryReminder.selectedOptions[0]?.disabled) secondaryReminder.value = '';
+        }
+        primaryReminder.addEventListener('change', updateReminderChoices);
+        updateReminderChoices();
+    </script>
+</body>
+</html>

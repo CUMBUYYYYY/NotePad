@@ -1,0 +1,6 @@
+{% macro user_avatar(username, filename='', extra_class='') -%}
+<span class="person-avatar {{ extra_class }}" aria-hidden="true">
+    <span>{{ (username or '?')[:1] | upper }}</span>
+    {% if filename %}<img src="/avatars/{{ filename | urlencode }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}
+</span>
+{%- endmacro %}

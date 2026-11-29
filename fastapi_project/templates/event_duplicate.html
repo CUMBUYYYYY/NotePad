@@ -1,0 +1,15 @@
+<section id="event-duplicate" role="tabpanel" aria-labelledby="event-duplicate-tab">
+    <h2 class="section-title">Создать копию</h2>
+    <p class="profile-note">Копируются название, описание и категория. Комментарии и чужие настройки уведомлений не переносятся.</p>
+    <form method="post" action="/event/{{ event.id }}/duplicate" class="event-settings-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="field"><label for="copy-title">Название копии</label><input id="copy-title" name="title" value="{{ event.title }} (копия)" required></div>
+        <div class="field"><label for="copy-date">Новая дата и время</label><input id="copy-date" name="event_date" type="datetime-local" required></div>
+        <div class="field">
+            <label for="copy-group">Кому доступна копия</label>
+            <select id="copy-group" name="group_id"><option value="">Только мне</option>{% for group in groups %}<option value="{{ group.id }}">{{ group.name }}</option>{% endfor %}</select>
+        </div>
+        <label class="event-checkbox"><input type="checkbox" name="include_files" value="true">Скопировать вложения</label>
+        <button class="button primary" type="submit">Создать копию</button>
+    </form>
+</section>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Профиль — Notepad</title>
+    <link rel="stylesheet" href="/static/theme.css">
+    {% include 'favicons.html' %}
+</head>
+<body class="app-neutral">
+    {% include 'site_header.html' %}
+    <main class="profile-page">
+        <div class="profile-page-heading">
+            <h1>Профиль</h1>
+            <a class="profile-text-link" href="/logout">Выйти</a>
+        </div>
+        <form class="profile-form" method="post" enctype="multipart/form-data">
+            <input type="hidden" name="return_to" value="{{ return_to }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input id="avatar" name="avatar" type="file" accept="image/*" hidden>
+            <section class="panel profile-identity">
+                <label for="avatar" class="avatar-box" aria-label="Изменить аватар">
+                    {% if avatar %}<img src="/avatars/{{ avatar }}" alt="Аватар">{% else %}<span aria-hidden="true">{{ username[:1] | upper }}</span>{% endif %}
+                    <span class="avatar-overlay">Изменить</span>
+                </label>
+                <div>
+                    <h2>{{ username }}</h2>
+                    <p class="profile-note">Нажмите на аватар, чтобы сменить фото</p>
+                </div>
+            </section>
+
+            {% if error %}<div class="profile-message profile-error" role="alert">{{ error }}</div>{% endif %}
+            {% if success %}<div class="profile-message profile-success" role="status">{{ success }}</div>{% endif %}
+
+            <section class="panel profile-section">
+                <div class="profile-section-heading">
+                    <h2>Уведомления Telegram</h2>
+                    <span class="profile-status {% if telegram_connected %}is-connected{% endif %}">{% if telegram_connected %}Подключено{% else %}Не подключено{% endif %}</span>
+                </div>
+                {% if not telegram_available %}<p class="profile-note">Администратор ещё не настроил общего бота.</p>{% endif %}
+                {% if telegram_bot_url %}
+                <a class="btn secondary profile-bot-link" href="{{ telegram_bot_url }}" target="_blank" rel="noopener noreferrer">
+                    Открыть бота <span aria-hidden="true">↗</span>
+                </a>
+                {% endif %}
+
+                <details class="profile-details" {% if not telegram_connected %}open{% endif %}>
+                    <summary>{% if telegram_connected %}Изменить подключение{% else %}Подключить Telegram{% endif %}</summary>
+                    <div class="profile-details-content">
+                        {% if telegram_connected %}<p class="profile-note">Подключено для Chat ID {{ telegram_chat_id }}</p>{% endif %}
+                        <div class="field">
+                            <label for="telegram_chat_id">Chat ID или @username</label>
+                            <input id="telegram_chat_id" name="telegram_chat_id" type="text" value="{{ telegram_chat_id }}" placeholder="123456789 или @username" maxlength="32" autocomplete="off">
+                        </div>
+                        <details class="profile-help">
+                            <summary>Как подключить уведомления?</summary>
+                            <ol>
+                                <li>Откройте общего бота и отправьте <code>/start</code>.</li>
+                                <li>Скопируйте Chat ID из ответа или укажите своё имя Telegram.</li>
+                                <li>Сохраните профиль.</li>
+                            </ol>
+                        </details>
+                        {% if telegram_connected %}
+                        <label class="profile-disconnect"><input name="disconnect_telegram" type="checkbox" value="true"> Отключить мои уведомления</label>
+                        {% endif %}
+                    </div>
+                </details>
+
+                <fieldset class="reminder-choice" aria-describedby="reminder-hint">
+                    <legend>Когда напоминать по умолчанию</legend>
+                    <div class="reminder-options">
+                        {% for minutes, label in [(15, 'За 15 минут'), (60, 'За час'), (120, 'За 2 часа'), (240, 'За 4 часа'), (1440, 'За сутки')] %}
+                        <label class="reminder-option">
+                            <input type="radio" name="reminder_minutes" value="{{ minutes }}" {% if reminder_minutes == minutes %}checked{% endif %} required>
+                            <span>{{ label }}</span>
+                        </label>
+                        {% endfor %}
+                        {% if reminder_minutes not in [15, 60, 120, 240, 1440] %}
+                        <label class="reminder-option">
+                            <input type="radio" name="reminder_minutes" value="{{ reminder_minutes }}" checked required>
+                            <span>{% if reminder_minutes == 0 %}В момент начала{% else %}За {{ reminder_minutes }} мин.{% endif %} (ранее выбрано)</span>
+                        </label>
+                        {% endif %}
+                    </div>
+                    <p id="reminder-hint" class="profile-note">Для событий с указанным временем. В карточке события можно выбрать своё время, добавить второе напоминание или отключить его.</p>
+                </fieldset>
+            </section>
+
+            <details class="panel profile-password">
+                <summary>Изменить пароль</summary>
+                <div class="profile-details-content">
+                    <div class="field">
+                        <label for="password">Новый пароль</label>
+                        <input id="password" name="password" type="password" autocomplete="new-password" minlength="6" maxlength="128">
+                    </div>
+                    <div class="field">
+                        <label for="confirm_password">Повторите пароль</label>
+                        <input id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" minlength="6" maxlength="128">
+                    </div>
+                </div>
+            </details>
+            <div class="profile-actions actions">
+                <button class="btn" type="submit">Сохранить изменения</button>
+                <a class="profile-text-link" href="{{ return_to or '/' }}">Назад</a>
+            </div>
+        </form>
+    </main>
+    <script>
+        const avatarInput = document.getElementById('avatar');
+        const avatarBox = document.querySelector('.avatar-box');
+        avatarInput.addEventListener('change', function () {
+            const file = this.files && this.files[0];
+            if (!file || !file.type.startsWith('image/')) return;
+            const reader = new FileReader();
+            reader.onload = function (event) {
+                const preview = document.createElement('img');
+                preview.src = event.target.result;
+                preview.alt = 'Предпросмотр аватара';
+                const overlay = document.createElement('span');
+                overlay.className = 'avatar-overlay';
+                overlay.textContent = 'Изменить';
+                avatarBox.replaceChildren(preview, overlay);
+            };
+            reader.readAsDataURL(file);
+        });
+        // Keep invalid password fields reachable even when their section is collapsed.
+        document.querySelectorAll('.profile-password input').forEach(input => {
+            input.addEventListener('invalid', () => { input.closest('details').open = true; });
+        });
+    </script>
+    <script src="/static/theme.js"></script>
+</body>
+</html>

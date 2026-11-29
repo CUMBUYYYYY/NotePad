@@ -1,0 +1,35 @@
+<form method="post" action="/event/{{ event.id }}/edit" enctype="multipart/form-data" class="event-settings-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="return_to" value="{{ return_to }}">
+    {% if event.series_id %}
+    <div class="field">
+        <label for="edit-scope">Применить изменения</label>
+        <select name="scope" id="edit-scope">
+            <option value="single">Только к этому событию</option>
+            <option value="series">Ко всей серии</option>
+        </select>
+        <small class="hint">При переносе всей серии даты сдвигаются на одинаковый срок. Новые файлы добавляются только к текущему событию.</small>
+    </div>
+    {% endif %}
+    {% include 'event_fields.html' %}
+    <div class="field">
+        <label for="title">Название</label>
+        <input id="title" name="title" type="text" value="{{ event.title }}" required>
+    </div>
+    <div class="field">
+        <label for="event_date">Дата и время события</label>
+        <input id="event_date" name="event_date" type="datetime-local" value="{{ event.event_date[:16] if 'T' in event.event_date or ' ' in event.event_date else '' }}" required>
+    </div>
+    <div class="field">
+        <label for="description">Описание</label>
+        <textarea id="description" name="description" rows="4">{{ event.description or '' }}</textarea>
+    </div>
+    <div class="field">
+        <label for="files">Добавить файлы</label>
+        <input id="files" name="files" type="file" multiple>
+    </div>
+    <div class="event-page-actions">
+        <button class="button primary" type="submit">Сохранить изменения</button>
+        <button class="button secondary" type="reset">Сбросить изменения</button>
+    </div>
+</form>

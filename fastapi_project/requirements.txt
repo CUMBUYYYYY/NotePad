@@ -1,0 +1,17 @@
+fastapi
+uvicorn
+sqlalchemy
+pydantic
+python-dotenv
+apscheduler
+requests
+typing-extensions
+sqlalchemy-utils
+python-multipart
+pydantic-settings
+werkzeug
+cryptography
+jinja2
+itsdangerous
+pytest
+httpx

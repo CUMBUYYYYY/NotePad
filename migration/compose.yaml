@@ -1,0 +1,50 @@
+name: notepad
+
+services:
+  calendar:
+    image: notepad-calendar:local
+    build:
+      context: ..
+      dockerfile: migration/Dockerfile
+    init: true
+    restart: unless-stopped
+    environment:
+      APP_ENV: production
+      APP_DATABASE_PATH: /data/calendar.db
+      APP_UPLOAD_FOLDER: /data/uploads
+      SESSION_COOKIE_SECURE: "true"
+    ports:
+      - "8443:8443"
+    volumes:
+      - calendar_data:/data
+      - type: bind
+        source: ./.env
+        target: /app/.env
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./fastapi_project/certs
+        target: /run/notepad-certs
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import ssl, urllib.request; urllib.request.urlopen('https://127.0.0.1:8443/health', context=ssl._create_unverified_context(), timeout=5).close()"
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+    stop_grace_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  calendar_data:

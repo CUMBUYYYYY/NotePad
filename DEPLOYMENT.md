@@ -1,121 +1,232 @@
-# Развёртывание Notepad в локальной сети
+# Чистая установка Notepad на Windows
 
-Проект запускается из папки `fastapi_project` через Uvicorn с HTTPS.
+Инструкция создаёт новую пустую базу и пользователя admin. Старую базу переносить не нужно. Команды выполняются в PowerShell.
 
-## Структура сервера
+Для запуска в контейнере используйте отдельную [инструкцию Docker](./migration/DOCKER.md): Dockerfile и Compose находятся в папке migration. Она также создаёт новую базу без переноса старых данных.
 
-```text
-Notepad/
-├── .env
-├── .venv/
-├── calendar.db
-├── uploads/
-└── fastapi_project/
-```
+## 1. Подготовьте папку проекта и Python
 
-Не добавляйте `.env`, `calendar.db`, `uploads/`, `certs/` и приватные ключи в Git.
+Установите Python с официального сайта [python.org](https://www.python.org/downloads/windows/) вместе с Python Launcher.
 
-## Установка на новой машине
+В примерах новая папка проекта — `C:\Notepad`. Скопируйте в неё папку `fastapi_project` с исходным кодом. Не копируйте старые `calendar.db`, `uploads`, `.env`, `.venv`, журналы и временные базы тестов. Папка `fastapi_project\certs` тоже не нужна: сертификат создадим заново.
 
-Из корневой папки проекта выполните:
+Откройте PowerShell:
 
 ```powershell
+cd C:\Notepad
+py --version
 py -m venv .venv
-& ".\.venv\Scripts\Activate.ps1"
-python -m pip install --upgrade pip
-pip install -r .\fastapi_project\requirements.txt
+& .\.venv\Scripts\python.exe -m pip install --upgrade pip
+& .\.venv\Scripts\python.exe -m pip install -r .\fastapi_project\requirements.txt
 ```
 
-Перенесите на сервер отдельно:
+Активация окружения не нужна: команды явно используют Python из .venv. Если команда py не найдена, завершите установку Python с Launcher и откройте новое окно PowerShell.
 
-- `.env`;
-- `calendar.db`;
-- папку `uploads/`.
+## 2. Создайте настройки, новую базу и администратора
 
-Если используется новая база, приложение создаст таблицы при запуске. Для сохранения существующих событий и пользователей перенесите текущую `calendar.db`.
-
-## HTTPS-сертификат
-
-Сертификаты не хранятся в репозитории. Создайте их в папке `fastapi_project`:
+Оставайтесь в `C:\Notepad`. Скопируйте весь блок целиком, включая строки `@'` и `'@`:
 
 ```powershell
-cd .\fastapi_project
-$ip = (Get-NetIPAddress -AddressFamily IPv4 |
-  Where-Object {
-    $_.IPAddress -notlike "127.*" -and
-    $_.IPAddress -notlike "169.254.*"
-  } |
-  Select-Object -First 1 -ExpandProperty IPAddress)
+$notepadSetup = @'
+from pathlib import Path
+from getpass import getpass
+import secrets
+import sys
 
-& "..\.venv\Scripts\python.exe" generate_local_cert.py $ip
+root = Path.cwd()
+if not (root / 'fastapi_project' / 'app').is_dir():
+    raise SystemExit('Run this command from the Notepad project root.')
+if (root / '.env').exists() or (root / 'calendar.db').exists():
+    raise SystemExit('Existing .env or calendar.db found. Use a clean installation folder.')
+
+password = getpass('admin123')
+confirmation = getpass('admin123')
+if not 12 <= len(password) <= 128 or password != confirmation:
+    raise SystemExit('Passwords must match and contain 12-128 characters.')
+
+sys.path.insert(0, str(root / 'fastapi_project'))
+from werkzeug.security import generate_password_hash
+password_hash = generate_password_hash(password)
+
+config = '\n'.join([
+    'APP_ENV=production',
+    'APP_USERNAME=admin',
+    'APP_PASSWORD_HASH=' + password_hash,
+    'APP_SECRET_KEY=' + secrets.token_urlsafe(48),
+    'SESSION_COOKIE_SECURE=true',
+    'TELEGRAM_BOT_TOKEN=',
+    'TELEGRAM_BOT_USERNAME=',
+    '',
+])
+(root / '.env').write_text(config, encoding='utf-8')
+
+from app.db.session import init_db, SessionLocal
+from app.services.user_service import create_user
+init_db()
+with SessionLocal() as db:
+    create_user(db, 'admin', password, confirmation)
+print('Ready: a new database and the admin account have been created.')
+'@
+& .\.venv\Scripts\python.exe -c $notepadSetup
+if ($LASTEXITCODE -ne 0) { throw 'Setup did not complete. Check the message above.' }
 ```
 
-Будут созданы:
+Пароль вводится дважды и не отображается на экране. Запомните его: это пароль входа в календарь. Команда создаёт:
 
-```text
-fastapi_project/certs/notepad-cert.pem
-fastapi_project/certs/notepad-key.pem
+- `.env` — настройки и случайный секрет сессий;
+- `calendar.db` — новую базу с пользователем admin;
+- `uploads\` — папку для вложений.
+
+Блок предназначен для однократной чистой установки. Если .env или база уже существуют, он остановится и не станет их перезаписывать. Не запускайте его в папке с действующим календарём.
+
+Хеш в APP_PASSWORD_HASH требуется текущей проверке режима production. Сам вход выполняется по учётной записи в таблице users; изменение этого параметра впоследствии не сбрасывает пароль существующего пользователя.
+
+## 3. Подключите общего Telegram-бота
+
+Откройте настройки:
+
+```powershell
+notepad .\.env
 ```
 
-## Настройки `.env`
-
-Для HTTPS должно быть включено:
+Заполните две строки и сохраните файл:
 
 ```env
-SESSION_COOKIE_SECURE=true
+TELEGRAM_BOT_TOKEN=токен_от_BotFather
+TELEGRAM_BOT_USERNAME=имя_бота_без_символа_@
 ```
 
-Перед production замените `APP_SECRET_KEY` на длинное случайное значение. Telegram настраивается через профиль или переменные `TELEGRAM_BOT_TOKEN` и `TELEGRAM_CHAT_ID`.
+Для нового бота получите токен через [@BotFather](https://t.me/BotFather). Можно оставить Telegram пустым и настроить позже — календарь будет работать без уведомлений.
 
-## Запуск
+**Для одновременной работы старого и нового сервера используйте разных ботов.** Два приложения с одним токеном будут конкурировать за сообщения. При замене сервера сначала остановите прежний экземпляр. Для этого приложения бот должен работать без стороннего обработчика getUpdates и без webhook.
+
+Каждый пользователь выбирает в профиле интервал напоминания по умолчанию: 15 минут, час, 2 часа, 4 часа или сутки. По умолчанию — час. В карточке события в «Моё напоминание» можно изменить интервал для себя, добавить второе напоминание или отключить уведомления об этом событии. Приложение использует время событий UTC+4 и проверяет напоминания каждые 30 секунд; общая отправка в 09:00 отключена, старая переменная NOTIFICATION_TIME больше не используется. После изменения .env перезапустите сервер. Секреты не нужно вставлять в исходный код или отправлять в чат.
+
+## 4. Узнайте IP и создайте HTTPS-сертификат
+
+Посмотрите сетевые адреса компьютера:
 
 ```powershell
-cd .\fastapi_project
-.\run_https.ps1
+Get-NetIPAddress -AddressFamily IPv4 |
+    Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' } |
+    Select-Object InterfaceAlias, IPAddress
 ```
 
-Сайт будет доступен по адресу:
-
-```text
-https://IP-АДРЕС-СЕРВЕРА:8443
-```
-
-Например:
-
-```text
-https://192.168.31.244:8443
-```
-
-Самоподписанный сертификат вызовет предупреждение браузера. Это ожидаемо для локальной сети.
-
-## Остановка
-
-В окне PowerShell, где запущен сервер:
-
-```text
-Ctrl+C
-```
-
-Если процесс был запущен в фоне:
+Выберите IP адаптера вашей локальной сети. В примерах ниже используется `192.168.31.244` — замените его на IP нового сервера:
 
 ```powershell
-Get-CimInstance Win32_Process |
-  Where-Object { $_.CommandLine -like "*uvicorn*main:app*" } |
-  ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+$notepadServerIp = '192.168.31.244'
+& .\.venv\Scripts\python.exe .\fastapi_project\generate_local_cert.py $notepadServerIp
 ```
 
-## Firewall Windows
+Появятся:
 
-Для доступа из частной локальной сети разрешите порт:
+```text
+fastapi_project\certs\notepad-cert.pem
+fastapi_project\certs\notepad-key.pem
+```
+
+Это самоподписанный сертификат, поэтому браузер покажет предупреждение о доверии. Чтобы убрать предупреждение на рабочих компьютерах, сертификат нужно доверенно установить на них или заменить сертификатом доверенного центра. Закрытый ключ notepad-key.pem клиентам не передавайте.
+
+При изменении IP создайте сертификат заново для нового адреса и перезапустите сервер. Желательно закрепить IP сервера в настройках роутера.
+
+## 5. Разрешите доступ из локальной сети
+
+В отдельном PowerShell **от имени администратора** выполните:
 
 ```powershell
-New-NetFirewallRule `
-  -DisplayName "Notepad HTTPS" `
-  -Direction Inbound `
-  -Protocol TCP `
-  -LocalPort 8443 `
-  -Action Allow `
-  -Profile Private
+New-NetFirewallRule -DisplayName 'Notepad HTTPS 8443' -Direction Inbound -Protocol TCP -LocalPort 8443 -Action Allow -Profile Private
 ```
 
-Не открывайте порт в публичный профиль и не настраивайте проброс порта из интернета.
+Правило действует для частных сетей. Проверить профиль сети:
+
+```powershell
+Get-NetConnectionProfile
+```
+
+Если доверенная локальная сеть обозначена как Public, измените её профиль на «Частная» в настройках Windows. Правило достаточно создать один раз.
+
+Set-NetFirewallRule -DisplayName 'Notepad HTTPS 8443' -RemoteAddress LocalSubnet - ток локалка
+## 6. Запустите сервер
+
+В обычном PowerShell, из корня проекта:
+
+```powershell
+cd C:\Notepad
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\fastapi_project\run_https.ps1 -BindAddress 192.168.31.244 -Port 8443
+```
+
+Замените IP на адрес нового сервера. Параметр -BindAddress указан явно: значение по умолчанию в скрипте относится к старому компьютеру.
+
+Дождитесь строки:
+
+```text
+Uvicorn running on https://192.168.31.244:8443
+```
+
+Окно должно оставаться открытым. Для остановки нажмите Ctrl+C. Для повторного запуска выполните ту же команду. После перезагрузки Windows сервер сам не запускается: эту команду нужно выполнить снова.
+
+Запускайте один экземпляр приложения, без --workers и без -Reload, чтобы не дублировать Telegram-рассылку. Для отдельной разработки у скрипта есть параметр -Reload.
+
+## 7. Проверьте запуск и войдите
+
+В другом PowerShell проверьте сервер:
+
+```powershell
+curl.exe -k https://192.168.31.244:8443/health
+```
+
+Ожидаемый ответ:
+
+```json
+{"status":"healthy"}
+```
+
+Здесь -k разрешает проверку локального самоподписанного сертификата.
+
+В браузере откройте `https://192.168.31.244:8443` и войдите:
+
+- логин: **admin**;
+- пароль: тот, который задали на шаге 2.
+
+На других компьютерах используйте этот же адрес сервера, а не localhost. Обязательно открывайте HTTPS: при SESSION_COOKIE_SECURE=true вход по HTTP работать корректно не будет.
+
+В разделе «Администрирование» создайте остальных пользователей. Каждый пользователь может изменить пароль в профиле. Группы создаются в разделе «Группы», вступление — по коду приглашения.
+
+## 8. Проверьте Telegram
+
+1. Откройте бота, указанного в .env, и отправьте /start.
+2. При работающем сервере бот обычно отвечает в течение 5 секунд и показывает ваш Chat ID.
+3. В профиле календаря укажите этот Chat ID либо свой @username и нажмите «Сохранить».
+4. В профиле задайте, за сколько минут до события напомнить, и создайте событие с датой и временем. Напоминания приходят по собственным событиям пользователя и событиям его текущих групп.
+
+У каждого пользователя свой Chat ID. Токен общего бота в профиле не редактируется. Администратор тоже подключает свой Chat ID через профиль.
+
+Более подробная инструкция: [NOTIFICATIONS.md](./NOTIFICATIONS.md).
+
+## Срок сессии
+
+Вход действует 30 минут без активности. Успешное открытие страниц календаря, просмотр события, переход между месяцами и отправка веб-форм продлевают срок ещё на 30 минут. Фоновые запросы, API, загрузка стилей, аватаров и вложений срок не продлевают. Ошибочные запросы также не считаются активностью. Проверка выполняется на сервере при следующем запросе; открытая без действий вкладка сама сессию не продлевает.
+
+Длительность задаётся параметром SESSION_LIFETIME_MINUTES (по умолчанию 30). Изменение настройки требует перезапуска сервера.
+
+## Если что-то не работает
+
+| Проблема | Что проверить |
+| --- | --- |
+| py не найден | Установлен ли Python Launcher; откройте новое окно PowerShell после установки. |
+| No module named ... | Повторите установку зависимостей через .venv\Scripts\python.exe -m pip. |
+| Certificate files not found | Выполнен ли шаг создания сертификата, существуют ли оба файла в fastapi_project\certs. |
+| WinError 10049 | В -BindAddress указан IP, которого нет на этом компьютере. Повторите шаг определения IP. |
+| Порт занят / WinError 10048 | Уже запущен другой экземпляр. Остановите его в его окне через Ctrl+C. |
+| Вход не работает | Используется ли HTTPS, правильный ли пароль admin; после 5 неверных попыток подождите 5 минут. |
+| На сервере сайт открывается, на другом ПК — нет | IP, частный профиль сети, правило Firewall и принадлежность устройств одной доступной локальной сети. |
+| После изменения .env ничего не изменилось | Перезапущен ли сервер. |
+| Бот молчит | Сервер включён, токен верный, нет второго приложения с тем же токеном или webhook. |
+| Telegram не доставляет напоминание | Пользователь отправил /start именно этому боту, сохранил правильный Chat ID и не заблокировал бота; указано ли время события и наступило ли время напоминания с учётом личной настройки. |
+
+## Какие данные сохранять в дальнейшем
+
+При обновлении приложения сохраните резервную копию перед первым запуском. Старт приложения автоматически добавляет таблицы серий и истории, поле серии в событиях и индексы; существующие события, пользователи, группы и настройки сохраняются. Переносить текущую базу для новой установки по этой инструкции не требуется. История изменений записывается только с момента обновления.
+
+После начала работы делайте резервную копию .env, calendar.db и uploads. Для простой согласованной копии базы сначала остановите сервер. Не храните эти данные и приватный ключ сертификата в публичном репозитории. В текущей инструкции существующая база не переносится.

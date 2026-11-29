@@ -1,0 +1,9 @@
+<div class="event-meta" style="margin: 10px 0; font-size: 14px; line-height: 1.6;">
+    <span class="category-badge">{{ categories.get(event.category, 'Другое') }}</span>
+    <span> · {{ event.group_name or 'Личное событие' }}</span><br>
+    {% from 'avatar.html' import user_avatar %}
+    <div class="event-author person-line">
+        {{ user_avatar(event.author_name, event.author.avatar if event.author else '') }}
+        <div><span class="event-author-label">Создатель события</span><strong class="event-author-name">{{ event.author_name }}</strong></div>
+    </div>
+</div>

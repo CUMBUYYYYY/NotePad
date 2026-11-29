@@ -1,0 +1,21 @@
+<div class="field full mb-3">
+    <label for="category" class="form-label">Категория</label>
+    <select id="category" name="category" class="form-select" required>
+        <option value="" disabled {% if not event %}selected{% endif %}>Выберите категорию</option>
+        {% for key, label in categories.items() %}
+        <option value="{{ key }}" {% if event and event.category == key %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+    </select>
+</div>
+<div class="field full mb-3">
+    <label for="group_id" class="form-label">Кому доступно событие</label>
+    <select id="group_id" name="group_id" class="form-select">
+        <option value="{{ 'personal' if event else '' }}" {% if event and not event.group_id %}selected{% endif %}>Только мне</option>
+        {% if event and event.group_id and event.group_id not in (groups | map(attribute='id') | list) %}
+        <option value="unchanged" selected>{{ event.group_name }} (текущая группа)</option>
+        {% endif %}
+        {% for group in groups %}<option value="{{ group.id }}" {% if event and event.group_id == group.id %}selected{% endif %}>{{ group.name }}</option>{% endfor %}
+    </select>
+    <small><a href="/groups">Создать группу или вступить по коду</a></small>
+    {% if event %}<small class="hint">При смене группы доступ к событию получат её участники. «Только мне» сделает событие личным.</small>{% endif %}
+</div>

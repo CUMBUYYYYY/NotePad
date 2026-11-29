@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Комментарии — {{ event.display_title }}</title>
+    <link rel="stylesheet" href="/static/theme.css">
+    {% include 'favicons.html' %}
+</head>
+<body class="app-neutral">
+    {% include 'site_header.html' %}
+    <main class="event-page">
+        <header class="event-page-heading">
+            <div><p class="profile-note">{{ event.display_title }}</p><h1>Комментарии ({{ comments | length }})</h1></div>
+            <a class="button secondary" href="/event/{{ event.id }}?return_to={{ return_to | urlencode }}">← К событию</a>
+        </header>
+        <section class="panel" id="comments" aria-label="Обсуждение события">
+            {% from 'avatar.html' import user_avatar %}
+            {% for comment in comments %}
+            <article class="file-card event-comment{% if comment.id in unread_comment_ids %} is-unread{% endif %}">
+                {% if comment.id in unread_comment_ids %}<span class="unread-comment-label">Новое</span>{% endif %}
+                <span class="person-line">{{ user_avatar(comment.author_name, comment.author.avatar if comment.author else '') }} <strong>{{ comment.author_name }}</strong></span>
+                {% set comment_time = comment.created_at | event_local_time %}
+                <time datetime="{{ comment_time.isoformat() }}">{{ comment_time.strftime('%d.%m.%Y, %H:%M') }}</time>
+                <p class="event-comment-body">{{ comment.body }}</p>
+                {% if comment.user_id == session.get('user_id') or session.get('username') == 'admin' %}
+                <form method="post" action="/event/{{ event.id }}/comments/{{ comment.id }}/delete" onsubmit="return confirm('Удалить этот комментарий?');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="return_to" value="{{ return_to }}">
+                    <button class="button danger" type="submit">Удалить комментарий</button>
+                </form>
+                {% endif %}
+            </article>
+            {% else %}<p class="description">Комментариев пока нет. Начните обсуждение.</p>{% endfor %}
+            <form method="post" action="/event/{{ event.id }}/comments" class="event-comment-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="return_to" value="{{ return_to }}">
+                <label for="comment-body">Ваш комментарий</label>
+                <textarea id="comment-body" name="body" rows="4" maxlength="5000" required></textarea>
+                <button class="button primary" type="submit">Отправить комментарий</button>
+            </form>
+        </section>
+    </main>
+    <script src="/static/theme.js"></script>
+</body>
+</html>

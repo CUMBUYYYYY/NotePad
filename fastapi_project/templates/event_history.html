@@ -1,0 +1,18 @@
+<section id="event-history" role="tabpanel" aria-labelledby="event-history-tab">
+    <h2 class="section-title">История изменений</h2>
+    <p class="profile-note">История доступна автору события. Личные настройки напоминаний в неё не входят.</p>
+    {% for row in history %}
+    <details class="event-history-entry">
+        <summary><strong>{{ row.action }}</strong><span>{{ row.actor }} · {{ (row.created_at | event_local_time).strftime('%d.%m.%Y, %H:%M') }}</span></summary>
+        {% for change in row.changes %}
+        <div class="event-history-change">
+            <strong>{{ change.label }}</strong>
+            <div class="event-history-values">
+                <div><small>Было</small><p>{{ change.before }}</p></div>
+                <div><small>Стало</small><p>{{ change.after }}</p></div>
+            </div>
+        </div>
+        {% endfor %}
+    </details>
+    {% else %}<p class="profile-note">Изменений пока нет. История записывается с момента обновления приложения.</p>{% endfor %}
+</section>

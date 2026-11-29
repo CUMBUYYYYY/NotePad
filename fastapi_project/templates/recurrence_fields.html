@@ -1,0 +1,17 @@
+<details class="recurrence-fields field full mb-3">
+    <summary>Повторение события</summary>
+    <div class="field">
+        <label for="repeat">Как часто</label>
+        <select id="repeat" name="repeat" class="form-select" data-repeat-select>
+            <option value="none">Не повторять</option>
+            <option value="daily">Каждый день</option>
+            <option value="weekly">Каждую неделю</option>
+            <option value="monthly">Каждый месяц</option>
+        </select>
+    </div>
+    <div class="field" data-repeat-count>
+        <label for="repeat-count">Количество событий, включая первое</label>
+        <input id="repeat-count" type="number" name="repeat_count" value="10" min="2" max="100" class="form-control">
+        <small class="hint">От 2 до 100. Для короткого месяца используется его последний день.</small>
+    </div>
+</details>

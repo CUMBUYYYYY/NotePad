@@ -1,0 +1,7 @@
+{% macro comment_link(event, count, return_to, compact=false) -%}
+{% set unread = event.unread_comment_count | default(0) %}
+<a class="event-edit-link comments-link{% if compact %} comments-link-compact{% endif %}{% if unread %} has-unread{% endif %}" href="/event/{{ event.id }}/comments?return_to={{ return_to | urlencode }}" aria-label="Комментарии к событию «{{ event.display_title }}»: {{ count }}{% if unread %}, непрочитанных: {{ unread }}{% endif %}"{% if unread %} title="Непрочитанных комментариев: {{ unread }}"{% endif %}>
+    {% if compact %}<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-2 2V11.5a9.5 9.5 0 0 1 19 0Z"/></svg>{% else %}Комментарии{% endif %}
+    <span class="event-comment-count">{{ count }}</span>
+</a>
+{%- endmacro %}

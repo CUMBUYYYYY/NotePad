@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Группы — Notepad</title><link rel="stylesheet" href="/static/theme.css">
+<style>
+body { margin:0; font-family:Arial,sans-serif; background:#f3f6fb; color:#1f2a37; }
+main { max-width:900px; margin:32px auto; padding:0 18px; }
+.panel { background:white; border:1px solid #dfe8f5; border-radius:16px; padding:24px; margin:18px 0; }
+.forms { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+label,input { display:block; margin-bottom:12px; } input { box-sizing:border-box; width:100%; }
+input,button { font:inherit; padding:12px; border:1px solid #cbd5e1; border-radius:8px; }
+button { cursor:pointer; background:#1f6feb; color:white; } a { color:#1f6feb; }
+code { overflow-wrap:anywhere; user-select:all; } .error { color:#b93636; }
+@media(max-width:640px) { .forms { grid-template-columns:1fr; } }
+</style>
+{% include 'favicons.html' %}
+</head><body class="app-neutral">
+{% include 'site_header.html' %}
+<main>
+<h1>Мои группы</h1>
+<p>Участники видят события своей группы и могут обсуждать их в комментариях. Для приглашения передайте коллеге код группы.</p>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if success %}<p role="status">{{ success }}</p>{% endif %}
+<div class="forms">
+<form class="panel" method="post" action="/groups/create">
+<h2>Создать группу</h2><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<label for="name">Название группы</label><input id="name" name="name" maxlength="100" required placeholder="Например: Отдел обучения">
+<button type="submit">Создать</button></form>
+<form class="panel" method="post" action="/groups/join">
+<h2>Вступить в группу</h2><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<label for="invite_code">Код приглашения</label><input id="invite_code" name="invite_code" required autocomplete="off">
+<button type="submit">Вступить</button></form>
+</div>
+{% for group in groups %}<section class="panel" id="group-{{ group.id }}">
+<h2>{{ group.name }}</h2><p>Код приглашения: <code>{{ group.invite_code }}</code></p>
+{% set my_membership = group.members | selectattr('user_id', 'equalto', session.get('user_id')) | first %}
+<div class="group-notification-control">
+    <div><strong>Мои уведомления в Telegram</strong><p class="profile-note">{{ 'Включены' if my_membership.notifications_enabled else 'Отключены' }} · Только для вашего аккаунта</p></div>
+    <form method="post" action="/groups/{{ group.id }}/notifications">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="enabled" value="{{ 'false' if my_membership.notifications_enabled else 'true' }}">
+        <button type="submit" role="switch" class="group-notification-switch" aria-checked="{{ 'true' if my_membership.notifications_enabled else 'false' }}" aria-label="Мои уведомления группы {{ group.name }}"><span aria-hidden="true"></span></button>
+    </form>
+</div>
+<h3>Участники ({{ group.members | length }})</h3>
+{% from 'avatar.html' import user_avatar %}
+<ul class="group-member-list">{% for member in group.members %}<li class="person-line">{{ user_avatar(member.user.username, member.user.avatar) }} <span>{{ member.user.username }}{% if member.user_id == group.owner_id %} — владелец группы{% endif %}</span></li>{% endfor %}</ul>
+<p class="hint" id="leave-info-{{ group.id }}">
+{% if group.members | length == 1 %}
+Вы последний участник. После выхода группа будет удалена, а её события сохранятся как личные у авторов.
+{% else %}
+После выхода чужие события группы станут недоступны. Ваши события и комментарии сохранятся; ваши события останутся доступны участникам группы.
+{% if group.owner_id == session.get('user_id') %}Права владельца будут переданы одному из оставшихся участников.{% endif %}
+{% endif %}
+</p>
+<form method="post" action="/groups/{{ group.id }}/leave" onsubmit="return confirm('Покинуть группу?\n\n' + document.getElementById('leave-info-{{ group.id }}').textContent.trim());">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<button type="submit" class="button danger">Покинуть группу</button>
+</form>
+</section>{% else %}<p>Вы пока не состоите ни в одной группе. Создайте новую или введите код приглашения.</p>{% endfor %}
+</main><script src="/static/theme.js"></script></body></html>

@@ -1,0 +1,33 @@
+{% set current_path = request.url.path %}
+{% from 'avatar.html' import user_avatar %}
+<header class="site-header">
+    <div class="site-header-inner">
+        <a class="site-brand" href="/" aria-label="Notepad — на главную">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="4" y="4" width="16" height="17" rx="4" stroke="currentColor" stroke-width="1.6"/>
+                <path d="M8 2.5v4M16 2.5v4M4 10h16M8 14h3M8 17h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+            <span>Notepad</span>
+        </a>
+        <nav class="site-navigation" aria-label="Основная навигация">
+            <a href="/" {% if current_path == '/' or current_path.startswith('/calendar') %}aria-current="page"{% endif %}>Календарь</a>
+            <a href="/events" {% if current_path.startswith('/event') or current_path.startswith('/day/') %}aria-current="page"{% endif %}>События</a>
+            <a href="/groups" {% if current_path.startswith('/groups') %}aria-current="page"{% endif %}>Группы</a>
+            {% if session.get('username') == 'admin' %}
+            <a href="/admin/users" {% if current_path.startswith('/admin') %}aria-current="page"{% endif %}>Администрирование</a>
+            {% endif %}
+        </nav>
+        <div class="site-tools">
+        <button class="theme-switch" id="theme-toggle" type="button" role="switch" aria-checked="false" aria-label="Тёмная тема" title="Включить тёмную тему">
+            <span class="theme-switch-thumb" aria-hidden="true">
+                <svg class="theme-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg>
+                <svg class="theme-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20.5 13.5A8.5 8.5 0 0 1 10.5 3.5a8.5 8.5 0 1 0 10 10Z"/></svg>
+            </span>
+        </button>
+        <a class="site-account" href="/profile" {% if current_path == '/profile' %}aria-current="page"{% endif %}>
+            {{ user_avatar(session.get('username', ''), session.get('avatar', ''), 'site-account-avatar') }}
+            <span class="site-account-name">{{ session.get('username', '') }}</span>
+        </a>
+        </div>
+    </div>
+</header>

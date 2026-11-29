@@ -1,0 +1,30 @@
+<section class="event-reminder" id="my-reminder">
+    {% set reminder_message = session.pop('reminder_message', None) %}
+    {% if reminder_message %}<p role="status" class="profile-note">{{ reminder_message }}</p>{% endif %}
+    <h2 class="section-title">Моё напоминание</h2>
+    <p class="profile-note">{{ reminder_summary }}</p>
+    <p class="profile-note">Только для вас. Другие участники выбирают свои напоминания.</p>
+    {% if reminder_group_muted %}<p class="profile-note">Уведомления этой группы отключены. Чтобы получать напоминания, <a href="/groups#group-{{ event.group_id }}">включите их в группах</a>.</p>{% endif %}
+    {% if not reminder_connected %}<p class="profile-note">Для отправки сообщений <a href="/profile?return_to=/event/{{ event.id }}">подключите Telegram в профиле</a>.</p>{% endif %}
+    {% if not reminder_has_time %}<p class="profile-note">У события не указано время. Напоминание заработает, когда автор добавит его.</p>{% endif %}
+    <form method="post" action="/event/{{ event.id }}/reminders" class="event-reminder-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="return_to" value="{{ return_to }}">
+        <div class="event-reminder-field">
+            <label for="reminder-primary">Напомнить</label>
+            <select id="reminder-primary" name="primary">
+                <option value="profile" {% if my_reminder == 'profile' %}selected{% endif %}>Как в профиле — {{ reminder_default_label | lower }}</option>
+                {% for minutes, label in reminder_options %}<option value="{{ minutes }}" {% if my_reminder == minutes | string %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                <option value="off" {% if my_reminder == 'off' %}selected{% endif %}>Не напоминать</option>
+            </select>
+        </div>
+        <div class="event-reminder-field">
+            <label for="reminder-secondary">Дополнительно</label>
+            <select id="reminder-secondary" name="secondary">
+                <option value="">Без второго напоминания</option>
+                {% for minutes, label in reminder_options %}<option value="{{ minutes }}" {% if my_secondary == minutes %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+        </div>
+        <button class="button primary" type="submit">Сохранить напоминание</button>
+    </form>
+</section>
