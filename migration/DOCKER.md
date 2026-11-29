@@ -1,114 +1,139 @@
-# Notepad в Docker
+# NotePad: Docker Engine в Debian/WSL
 
-Сборка запускает календарь и его Telegram-планировщик в одном Linux-контейнере, с HTTPS на порту 8443. SQLite и загруженные файлы сохраняются в именованном томе `notepad_calendar_data`. Текущая база с Windows автоматически не переносится: при первом запуске том пустой. Если том с таким именем уже существует, используются его данные — перемещение папки или повторный запуск не очищает базу.
+Инструкция для Linux-контейнера с HTTPS на 8443. База и вложения сохраняются в томе `notepad_calendar_data`. Новый том получает пустую базу; существующий том используется повторно. Повторный запуск не очищает данные.
 
-Все команды ниже выполняются из папки migration. В ней собраны Compose, образ, файлы сборки и инструкция. Исходники для пересборки остаются в соседней папке `../fastapi_project`; секреты и сертификаты внутри migration используются текущим контейнером.
+## Подготовка
 
-## 1. Установите Docker
-
-На Windows установите [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/) с WSL 2 и Linux containers. Запустите Docker Desktop, дождитесь готовности движка и откройте новое окно PowerShell:
+На Windows установите WSL 2 и Debian, затем Docker Engine с Compose plugin внутри Debian согласно [официальной инструкции Docker](https://docs.docker.com/engine/install/debian/). Docker Desktop для этого варианта не нужен. Открыть Debian из PowerShell:
 
 ```powershell
-docker --version
-docker compose version
-docker info
+wsl -d Debian
 ```
 
-Если команда не найдена, проверьте установку и откройте новый терминал. Python на хосте для работы контейнера не требуется. Для Linux-сервера нужны Docker Engine и Compose plugin.
+В Debian:
 
-## 2. Подготовьте настройки и сертификат
+```bash
+sudo systemctl enable --now docker
+sudo docker info
+sudo docker compose version
+cd /mnt/c/Users/denis/OneDrive/Desktop/Notepad/migration
+alias dc='sudo env COMPOSE_DISABLE_ENV_FILE=1 docker compose'
+```
 
-Команды ниже выполняются из папки migration, рядом с [compose.yaml](./compose.yaml):
+Замените путь на свой: диск D доступен как /mnt/d. На обычном Linux используйте путь к папке migration на сервере. Сокращение dc действует до закрытия текущего терминала. Переменная отключает чтение .env интерполятором Compose; приложение само читает подключённый файл, сохраняя символы $ в хеше.
+
+## Получение образа
+
+Если отдельно передан архив:
+
+```bash
+sudo docker load -i images.tar
+```
+
+Иначе соберите образ из этого репозитория:
+
+```bash
+dc build
+```
+
+Для сборки нужна соседняя папка ../fastapi_project. Файлы сборки находятся в migration. Архив образа в Git не хранится.
+
+## Настройки и сертификат
+
+До создания администратора и запуска подготовьте:
+
+- migration/.env с собственным APP_SECRET_KEY (случайный, не менее 32 символов), APP_PASSWORD_HASH и SESSION_COOKIE_SECURE=true. Значения-заглушки из [.env.example](../.env.example) нужно заменить.
+- Необязательные TELEGRAM_BOT_TOKEN и TELEGRAM_BOT_USERNAME для общего бота.
+- migration/fastapi_project/certs/notepad-cert.pem и notepad-key.pem.
+
+Хеш выбранного пароля можно получить внутри загруженного/собранного образа без установки Python на хост:
+
+```bash
+sudo docker run --rm -it notepad-calendar:local python -c "from getpass import getpass; from werkzeug.security import generate_password_hash; print(generate_password_hash(getpass('Admin password: ')))"
+sudo docker run --rm notepad-calendar:local python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+Первая команда выводит хеш, вторая — новый секрет сессий. Сохраните их в .env и не публикуйте вывод. Изменение APP_PASSWORD_HASH не сбрасывает пароль уже существующей учётной записи.
+
+Сертификат для нового сервера создаётся отдельно. Укажите IP компьютера, по которому будет открываться сайт:
+
+```bash
+mkdir -p fastapi_project/certs
+sudo docker run --rm --user 0 --mount "type=bind,source=$(pwd)/fastapi_project/certs,target=/app/fastapi_project/certs" notepad-calendar:local python generate_local_cert.py 192.168.31.244
+```
+
+Команда перезаписывает существующую пару. Для действующей установки без смены адреса её повторять не нужно. Самоподписанный сертификат требует настройки доверия браузера. На Linux UID/GID 10001 контейнера должен иметь право читать настройки и ключ; не делайте ключ общедоступным. Секреты и сертификаты подключаются только при запуске, а не включаются в образ.
+
+## Первый запуск
+
+```bash
+dc run --rm --no-deps calendar python /app/docker/bootstrap_admin.py
+dc up -d --no-build
+dc ps
+dc logs --tail=50 calendar
+curl -k --retry 10 --retry-all-errors --retry-delay 2 https://localhost:8443/health
+```
+
+Ожидаемый ответ: {"status":"healthy"}. Вход: admin и пароль, из которого получен APP_PASSWORD_HASH. При наличии пользователей инициализация ничего не меняет. Первый запрос сразу после up может прийти до готовности HTTPS-сервера.
+
+Открывайте https://localhost:8443. Перед переключением на контейнер остановите прежний сервер с тем же портом и токеном Telegram. Используется один worker.
+
+## Доступ из локальной сети при WSL NAT
+
+В PowerShell от администратора, заменив IP Windows на свой:
 
 ```powershell
-cd C:\Users\denis\OneDrive\Desktop\Notepad\migration
-# Не загружать .env в интерполятор Compose: приложение читает его само.
-$env:COMPOSE_DISABLE_ENV_FILE = '1'
-docker load -i .\images.tar
+$notepadWslIp = ((wsl -d Debian -- hostname -I).Trim() -split '\s+')[0]
+netsh interface portproxy add v4tov4 listenaddress=192.168.31.244 listenport=8443 connectaddress=$notepadWslIp connectport=8443
+New-NetFirewallRule -DisplayName "Notepad LAN 8443" -Direction Inbound -Protocol TCP -LocalPort 8443 -LocalAddress 192.168.31.244 -RemoteAddress LocalSubnet -Action Allow -Profile Any
 ```
 
-Используются существующие файлы:
+Правило Firewall создаётся один раз. После смены IP WSL повторите первые две команды. С другого устройства в той же сети используйте https://192.168.31.244:8443. Эти команды не настраивают доступ из интернета или проброс на роутере.
 
-- `.env` в папке migration: `APP_SECRET_KEY`, `APP_PASSWORD_HASH`, необязательные `TELEGRAM_BOT_TOKEN` и `TELEGRAM_BOT_USERNAME`.
-- `fastapi_project/certs/notepad-cert.pem` и `notepad-key.pem`.
+## Автозапуск WSL при входе в Windows
 
-Они подключаются только при запуске, в режиме чтения, и не включаются в образ. Приложение само читает смонтированный `.env`: хеш с символами `$` не передаётся через интерполяцию Compose. Путь базы и загрузок, production и защищённые cookies заданы в Compose, поэтому старые Windows-пути из `.env` внутри контейнера не используются.
-
-Случайный секрет должен содержать не менее 32 символов. Для новой установки сначала подготовьте `.env` с хешем выбранного пароля согласно [DEPLOYMENT.md](../DEPLOYMENT.md). Не оставляйте значения-заглушки из примера. Пароль входа для новой базы — тот, из которого сделан `APP_PASSWORD_HASH`; если позднее вы меняли пароль через профиль, он может отличаться.
-
-Если пересобираете образ из исходников вместо загрузки архива, выполните `docker compose build`. Для этого рядом с migration нужна исходная папка `../fastapi_project`. Dockerfile и его файл исключений находятся здесь, в migration; секреты, сертификаты, архивы и базы в сборку не попадают.
-
-Если сертификата ещё нет, создайте его после сборки образа. Подставьте IP компьютера, по которому пользователи будут открывать календарь:
+Docker должен быть включён через systemctl enable, а контейнер — запущен через up. Создайте задачу из PowerShell под тем пользователем Windows, которому принадлежит Debian:
 
 ```powershell
-New-Item -ItemType Directory -Force .\fastapi_project\certs | Out-Null
-$notepadCertDir = (Resolve-Path .\fastapi_project\certs).Path
-docker run --rm --user 0 --mount "type=bind,source=$notepadCertDir,target=/app/fastapi_project/certs" notepad-calendar:local python generate_local_cert.py 192.168.31.244
+$user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+$action = New-ScheduledTaskAction -Execute "wsl.exe" -Argument "-d Debian -- sleep infinity"
+$trigger = New-ScheduledTaskTrigger -AtLogOn -User $user
+$principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive
+$settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+Register-ScheduledTask -TaskName "Notepad WSL" -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force
+Start-ScheduledTask -TaskName "Notepad WSL"
 ```
 
-Эта команда записывает оба файла сертификата и перезапишет их, если они существуют. Для текущей установки с готовым сертификатом её пропустите. Сертификат должен включать используемый IP или имя сервера; самоподписанный сертификат вызывает предупреждение браузера до настройки доверия.
-
-На Linux UID 10001 контейнера должен иметь право чтения `.env`, ключа и сертификата и прохода через их каталоги. Не делайте ключ общедоступным: выдайте чтение UID/GID контейнера средствами файловой системы.
-
-## 3. Создайте администратора в новой базе
+Задача удерживает WSL работающим после закрытия терминала. Она запускается после входа пользователя, не до экрана входа Windows. Docker запускается службой, контейнер восстанавливается по restart: unless-stopped. Ранее остановленный через stop/down контейнер нужно включить вручную. Переадресация LAN обновляется отдельно при смене IP WSL. Состояние задачи Running ожидаемо: sleep работает постоянно. Для отключения автозапуска:
 
 ```powershell
-docker compose run --rm --no-deps calendar python /app/docker/bootstrap_admin.py
+Disable-ScheduledTask -TaskName "Notepad WSL"
 ```
 
-Команда создаёт таблицы и пользователя `admin` из хеша в `.env`. Старые события, группы и пользователи не импортируются. Повторный запуск при наличии пользователей ничего не изменяет и не сбрасывает пароли. Инициализация запускает только работу с базой, без Telegram-планировщика.
+## Управление и сохранение данных
 
-## 4. Переключите сервер и запустите контейнер
+В Debian из папки migration, после создания сокращения dc:
 
-Перед запуском остановите прежний календарь, запущенный через `run_https.ps1` (Ctrl+C в его терминале). Это освобождает 8443 и прекращает опрос того же Telegram-бота. Два сервера с одним токеном одновременно запускать не нужно; один контейнер использует один worker.
-
-```powershell
-docker compose up -d --no-build
-docker compose ps
-docker compose logs --tail=50 calendar
-curl.exe -k https://localhost:8443/health
+```bash
+dc logs -f --tail=100 calendar
+dc restart calendar
+dc stop
+dc start
+dc down
+dc up -d --no-build
 ```
 
-Ожидаемый ответ: `{"status":"healthy"}`. Откройте `https://localhost:8443` на сервере или `https://192.168.31.244:8443` с другого компьютера локальной сети. Войдите как `admin` с паролем, соответствующим хешу из `.env`.
+Для обновления из исходников выполните dc up -d --build. Перед изменением .env или сертификатов сохраните защищённую копию; после изменения перезапустите контейнер. Данные в томе сохраняются при пересборке и обычном down. **Не используйте down -v, если базу и вложения нужно сохранить.**
 
-Порт 8443 публикуется на сетевых интерфейсах компьютера; доступ из локальной сети зависит также от Firewall. Правило для Windows приведено в [DEPLOYMENT.md](../DEPLOYMENT.md). Docker не выполняет настройку проброса порта на маршрутизаторе. Telegram использует исходящие соединения — отдельный входящий порт для него не требуется.
+Для согласованной резервной копии в Debian:
 
-## Управление
-
-```powershell
-# Смотреть журнал; Ctrl+C прекращает просмотр, контейнер продолжает работать.
-docker compose logs -f --tail=100 calendar
-
-# Перезапуск после изменения содержимого .env или сертификатов.
-docker compose restart calendar
-
-# Обновить код и образ.
-docker compose up -d --build
-
-# Остановить и удалить контейнер, сохранив том с данными.
-docker compose down
-
-# Снова запустить.
-docker compose up -d
+```bash
+backup_dir="backups/docker-$(date +%Y%m%d-%H%M%S)"
+mkdir -p "$backup_dir"
+dc stop calendar
+container_id=$(dc ps -a -q calendar)
+sudo docker cp "$container_id:/data/." "$backup_dir"
+dc start calendar
 ```
 
-Не добавляйте `-v` к `down`, если данные нужно сохранить: этот флаг удаляет именованный том с базой и вложениями. Не удаляйте том через Docker Desktop. Том сохраняется между пересборками и перезапусками. Автозапуск контейнера требует работающего Docker Engine; на Windows включите запуск Docker Desktop при входе, если он нужен.
-
-## Резервное копирование
-
-Для согласованной копии базы и вложений остановите контейнер, скопируйте весь каталог данных и включите его снова:
-
-```powershell
-$notepadBackup = Join-Path $PWD ('backups\docker-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
-New-Item -ItemType Directory -Path $notepadBackup | Out-Null
-docker compose stop calendar
-$notepadContainer = docker compose ps -a -q calendar
-if (-not $notepadContainer) { throw 'Container not found; check docker compose ps -a.' }
-docker cp "${notepadContainer}:/data/." $notepadBackup
-if ($LASTEXITCODE -ne 0) { throw 'Backup failed; inspect the error before continuing.' }
-docker compose start calendar
-```
-
-Храните также отдельные защищённые копии `.env` и сертификатов. Не публикуйте их с исходниками. Том Docker не заменяет резервное копирование.
-
-Если запуск не удался, смотрите `docker compose logs --tail=100 calendar`: типичные причины — отсутствующий или недоступный ключ, незаданный секрет, неправильный хеш или уже занятый порт.
+Перед запуском убедитесь, что копирование завершилось без ошибки. Отдельно сохраняйте .env и сертификаты. Текущая база, вложения, настройки, ключи, логи и образы не входят в Git-репозиторий. Установка на Windows без Docker описана в [DEPLOYMENT.md](../DEPLOYMENT.md).

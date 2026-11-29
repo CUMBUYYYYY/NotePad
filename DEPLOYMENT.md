@@ -39,8 +39,8 @@ if not (root / 'fastapi_project' / 'app').is_dir():
 if (root / '.env').exists() or (root / 'calendar.db').exists():
     raise SystemExit('Existing .env or calendar.db found. Use a clean installation folder.')
 
-password = getpass('admin123')
-confirmation = getpass('admin123')
+password = getpass('Admin password (12-128 characters): ')
+confirmation = getpass('Confirm admin password: ')
 if not 12 <= len(password) <= 128 or password != confirmation:
     raise SystemExit('Passwords must match and contain 12-128 characters.')
 
